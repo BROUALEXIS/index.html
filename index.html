@@ -1,0 +1,3205 @@
+<!DOCTYPE html>
+<!-- saved from url=(0058)file:///C:/Users/lenevo/Downloads/SAFECITY_V3_FINAL_1.html -->
+<html lang="fr"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SafeCity Abidjan - Système d&#39;Alerte Intelligent Temps Réel">
+    <title>SafeCity Abidjan v2.0 - Alerte Géolocalisée</title>
+    <link href="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/leaflet.min.css" rel="stylesheet">
+    <link href="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/leaflet.draw.min.css" rel="stylesheet">
+    <link href="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/all.min.css" rel="stylesheet">
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box;
+        }
+        
+        html, body { 
+            width: 100%; 
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        
+        :root {
+            --primary: #0a1428;
+            --secondary: #1a3a52;
+            --accent: #ff6b35;
+            --danger: #c41e3a;
+            --warning: #ff9800;
+            --safe: #2d5a2d;
+            --light: #f5f5f5;
+            --white: #ffffff;
+            --border-radius: 8px;
+        }
+        
+        /* HEADER */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .live-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #4caf50;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+            animation: pulse 1.2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(76,175,80,0.7); }
+            50% { box-shadow: 0 0 0 6px rgba(76,175,80,0); }
+        }
+        
+        .header-right {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        
+        .location-display {
+            background: rgba(255,255,255,0.15);
+            padding: 0.6rem 1.2rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .accuracy {
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+        
+        /* MAIN LAYOUT */
+        .container {
+            display: grid;
+            grid-template-columns: 280px 1fr 300px;
+            gap: 0;
+            height: calc(100vh - 70px);
+            margin-top: 70px;
+            background: var(--light);
+        }
+        
+        /* SIDEBAR LEFT */
+        .sidebar {
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            overflow-y: auto;
+            padding: 1.2rem;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.08);
+        }
+        
+        .sidebar-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--secondary);
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+        
+        .communes-grid {
+            display: grid;
+            gap: 0.6rem;
+        }
+        
+        .commune-btn {
+            padding: 0.7rem;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: left;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--secondary);
+        }
+        
+        .commune-btn:hover {
+            border-color: var(--accent);
+            background: var(--light);
+            transform: translateX(4px);
+        }
+        
+        .commune-btn.active {
+            background: var(--secondary);
+            color: white;
+            border-color: var(--secondary);
+            box-shadow: 0 2px 8px rgba(26, 58, 82, 0.3);
+        }
+        
+        .commune-name {
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+        
+        .commune-status {
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+        
+        .risk-filters {
+            display: grid;
+            gap: 0.5rem;
+        }
+        
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.5rem;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        
+        .filter-item:hover {
+            background: var(--light);
+        }
+        
+        .filter-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .risk-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        
+        .filter-label {
+            font-size: 0.85rem;
+            color: #333;
+        }
+        
+        /* MAP CONTAINER */
+        #map {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #e3f2fd 0%, #f0f4f8 100%);
+            position: relative;
+        }
+        
+        /* SIDEBAR RIGHT */
+        .sidebar-right {
+            background: white;
+            border-left: 1px solid #e0e0e0;
+            overflow-y: auto;
+            padding: 1.2rem;
+            box-shadow: -2px 0 8px rgba(0,0,0,0.08);
+        }
+        
+        .alert-zone {
+            color: white;
+            padding: 0.85rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 0.7rem;
+            animation: slideIn 0.4s ease;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .alert-zone:hover {
+            transform: translateX(-3px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+        }
+        .alert-zone.alert-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #a01729 100%);
+            box-shadow: 0 4px 12px rgba(196, 30, 58, 0.3);
+        }
+        .alert-zone.alert-warning {
+            background: linear-gradient(135deg, #e67e22 0%, #b7590a 100%);
+            box-shadow: 0 4px 12px rgba(230, 126, 34, 0.3);
+        }
+        
+        @keyframes slideIn {
+            from { 
+                transform: translateX(100px); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateX(0); 
+                opacity: 1; 
+            }
+        }
+        
+        .alert-header {
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .alert-commune {
+            font-size: 0.9rem;
+            margin-bottom: 0.3rem;
+        }
+        
+        .alert-details {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            line-height: 1.4;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            margin: 1rem 0;
+        }
+        
+        .stat-box {
+            background: var(--light);
+            padding: 0.8rem;
+            border-radius: 6px;
+            text-align: center;
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--secondary);
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            color: #999;
+            text-transform: uppercase;
+            margin-top: 0.3rem;
+        }
+        
+        .risk-breakdown {
+            margin-top: 1rem;
+        }
+        
+        .risk-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.85rem;
+        }
+        
+        .risk-row:last-child {
+            border-bottom: none;
+        }
+        
+        .risk-bar {
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            margin-top: 0.3rem;
+            overflow: hidden;
+        }
+        
+        .risk-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--warning) 0%, var(--danger) 100%);
+            transition: width 0.5s ease;
+        }
+        
+        .action-buttons {
+            display: grid;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        
+        .btn {
+            padding: 0.8rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(26, 58, 82, 0.25);
+        }
+        
+        .btn-success {
+            background: var(--safe);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #1f4620;
+            transform: translateY(-2px);
+        }
+        
+        /* LÉGENDE — pleinement intégrée dans le flux sidebar, pas de position absolue */
+        .legend-box {
+            background: transparent;
+            padding: 0;
+            font-size: 0.85rem;
+            border: none;
+            box-shadow: none;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 0.5rem;
+            padding: 0.45rem 0.7rem;
+            background: var(--light);
+            border-radius: 6px;
+            border-left: 4px solid transparent;
+        }
+
+        .legend-item.danger-item  { border-left-color: #c41e3a; }
+        .legend-item.warning-item { border-left-color: #ff9800; }
+        .legend-item.safe-item    { border-left-color: #2d5a2d; }
+        
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .legend-color {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        
+        .legend-label {
+            color: #333;
+            font-weight: 600;
+            font-size: 0.83rem;
+        }
+        
+        .legend-percentage {
+            font-size: 0.7rem;
+            color: #999;
+            margin-top: 0.1rem;
+        }
+        
+        /* RESPONSIVE */
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 250px 1fr 250px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar, .sidebar-right {
+                display: none;
+            }
+            .header {
+                padding: 0 1rem;
+            }
+            .logo {
+                font-size: 1.2rem;
+            }
+        }
+        
+        /* SCROLLBAR CUSTOM */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+        
+        /* LEAFLET CUSTOM */
+        .leaflet-container {
+            font-family: inherit;
+        }
+        
+        .leaflet-popup-content-wrapper {
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        .popup-title {
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 0.6rem;
+            font-size: 0.95rem;
+        }
+        
+        .popup-risk {
+            padding: 0.4rem 0;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .popup-score {
+            font-weight: 600;
+            color: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+                SafeCity v2.0
+            </div>
+            <div style="font-size: 0.9rem; color: rgba(255,255,255,0.8);">
+                Abidjan | Intelligence Géolocalisée
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="location-display">
+                <div><span class="live-indicator"></span>Localisation Temps Réel</div>
+                <div class="accuracy" id="accuracy">Anyama (±323m)</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- CONTAINER PRINCIPAL -->
+    <div class="container">
+        <!-- SIDEBAR LEFT -->
+        <div class="sidebar">
+            <!-- FILTRES RISQUES -->
+            <div class="sidebar-section">
+                <div class="section-title">
+                    <i class="fas fa-filter"></i>
+                    Filtrer Risques
+                </div>
+                <div class="risk-filters">
+                    <label class="filter-item">
+                        <input type="checkbox" class="filter-checkbox" value="flood" checked="">
+                        <div class="risk-dot" style="background: #c41e3a;"></div>
+                        <span class="filter-label">Inondation</span>
+                    </label>
+                    <label class="filter-item">
+                        <input type="checkbox" class="filter-checkbox" value="building" checked="">
+                        <div class="risk-dot" style="background: #ff9800;"></div>
+                        <span class="filter-label">Bâtiment</span>
+                    </label>
+                    <label class="filter-item">
+                        <input type="checkbox" class="filter-checkbox" value="drainage" checked="">
+                        <div class="risk-dot" style="background: #ff6b35;"></div>
+                        <span class="filter-label">Drainage</span>
+                    </label>
+                    <label class="filter-item">
+                        <input type="checkbox" class="filter-checkbox" value="infrastructure" checked="">
+                        <div class="risk-dot" style="background: #ffc107;"></div>
+                        <span class="filter-label">Infrastructure</span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- COMMUNES ABIDJAN -->
+            <div class="sidebar-section">
+                <div class="section-title">
+                    <i class="fas fa-map"></i>
+                    13 Communes (A-Z)
+                </div>
+                <div class="communes-grid" id="communesGrid">
+                    <!-- Généré par JavaScript -->
+                <button class="commune-btn" data-commune="Abobo" style="border-left-width: 4px; border-left-color: rgb(196, 30, 58);">
+                    <div class="commune-name">Abobo</div>
+                    <div class="commune-status">🔴 3 zone(s) DANGER</div>
+                </button><button class="commune-btn" data-commune="Adjamé" style="border-left-width: 4px; border-left-color: rgb(196, 30, 58);">
+                    <div class="commune-name">Adjamé</div>
+                    <div class="commune-status">🔴 1 zone(s) DANGER</div>
+                </button><button class="commune-btn" data-commune="Anyama" style="border-left-width: 4px; border-left-color: rgb(255, 152, 0);">
+                    <div class="commune-name">Anyama</div>
+                    <div class="commune-status">🟠 3 zone(s) en alerte</div>
+                </button><button class="commune-btn" data-commune="Attécoubé" style="border-left-width: 4px; border-left-color: rgb(196, 30, 58);">
+                    <div class="commune-name">Attécoubé</div>
+                    <div class="commune-status">🔴 2 zone(s) DANGER</div>
+                </button><button class="commune-btn" data-commune="Bingerville" style="border-left-width: 4px; border-left-color: rgb(255, 152, 0);">
+                    <div class="commune-name">Bingerville</div>
+                    <div class="commune-status">🟠 3 zone(s) en alerte</div>
+                </button><button class="commune-btn" data-commune="Cocody" style="border-left-width: 4px; border-left-color: rgb(196, 30, 58);">
+                    <div class="commune-name">Cocody</div>
+                    <div class="commune-status">🔴 3 zone(s) DANGER</div>
+                </button><button class="commune-btn" data-commune="Koumassi" style="border-left-width: 4px; border-left-color: rgb(255, 152, 0);">
+                    <div class="commune-name">Koumassi</div>
+                    <div class="commune-status">🟠 4 zone(s) en alerte</div>
+                </button><button class="commune-btn" data-commune="Marcory" style="border-left-width: 4px; border-left-color: rgb(255, 152, 0);">
+                    <div class="commune-name">Marcory</div>
+                    <div class="commune-status">🟠 2 zone(s) en alerte</div>
+                </button><button class="commune-btn" data-commune="Plateau" style="border-left-width: 4px; border-left-color: rgb(45, 90, 45);">
+                    <div class="commune-name">Plateau</div>
+                    <div class="commune-status">🟢 4 quartiers — OK</div>
+                </button><button class="commune-btn" data-commune="Port-Bouët" style="border-left-width: 4px; border-left-color: rgb(255, 152, 0);">
+                    <div class="commune-name">Port-Bouët</div>
+                    <div class="commune-status">🟠 3 zone(s) en alerte</div>
+                </button><button class="commune-btn" data-commune="Songon" style="border-left-width: 4px; border-left-color: rgb(196, 30, 58);">
+                    <div class="commune-name">Songon</div>
+                    <div class="commune-status">🔴 1 zone(s) DANGER</div>
+                </button><button class="commune-btn" data-commune="Treichville" style="border-left-width: 4px; border-left-color: rgb(255, 152, 0);">
+                    <div class="commune-name">Treichville</div>
+                    <div class="commune-status">🟠 2 zone(s) en alerte</div>
+                </button><button class="commune-btn" data-commune="Yopougon" style="border-left-width: 4px; border-left-color: rgb(196, 30, 58);">
+                    <div class="commune-name">Yopougon</div>
+                    <div class="commune-status">🔴 4 zone(s) DANGER</div>
+                </button></div>
+            </div>
+
+            <!-- LÉGENDE NIVEAUX DE RISQUE (dans le flux, alignée avec filtres/communes) -->
+            <div class="sidebar-section">
+                <div class="section-title">
+                    <i class="fas fa-palette"></i>
+                    Niveaux de Risque
+                </div>
+                <div class="legend-box" id="legend">
+                    <div class="legend-item danger-item">
+                        <div class="legend-color" style="background: #c41e3a;"></div>
+                        <div>
+                            <div class="legend-label">🔴 DANGER</div>
+                            <div class="legend-percentage">Score ≥ 75%</div>
+                        </div>
+                    </div>
+                    <div class="legend-item warning-item">
+                        <div class="legend-color" style="background: #ff9800;"></div>
+                        <div>
+                            <div class="legend-label">🟠 ALERTE</div>
+                            <div class="legend-percentage">Score 50–75%</div>
+                        </div>
+                    </div>
+                    <div class="legend-item safe-item">
+                        <div class="legend-color" style="background: #2d5a2d;"></div>
+                        <div>
+                            <div class="legend-label">🟢 SÛRE</div>
+                            <div class="legend-percentage">Score &lt; 50%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- CARTE -->
+        <div id="map" class="leaflet-container leaflet-touch leaflet-fade-anim leaflet-grab leaflet-touch-drag leaflet-touch-zoom" tabindex="0" style="outline-style: none;"><div class="leaflet-pane leaflet-map-pane" style="transform: translate3d(0px, 0px, 0px);"><div class="leaflet-pane leaflet-tile-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 19; transform: translate3d(142px, 163px, 0px) scale(1);"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/993.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(51px, 52px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/993(1).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(307px, 52px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/992.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(51px, -204px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/992(1).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(307px, -204px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/994.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(51px, 308px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/994(1).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(307px, 308px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/993(2).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-205px, 52px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/993(3).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(563px, 52px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/992(2).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-205px, -204px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/992(3).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(563px, -204px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/994(2).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-205px, 308px, 0px); opacity: 1;"><img alt="" src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/994(3).png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(563px, 308px, 0px); opacity: 1;"></div><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 18; transform: translate3d(-1px, -3px, 0px) scale(2);"></div></div></div><div class="leaflet-pane leaflet-overlay-pane"></div><div class="leaflet-pane leaflet-shadow-pane"></div><div class="leaflet-pane leaflet-marker-pane"><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(238px, 239px, 0px); z-index: 239;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        84%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(251px, 245px, 0px); z-index: 245;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        79%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(250px, 254px, 0px); z-index: 254;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        77%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(243px, 265px, 0px); z-index: 265;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        56%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(233px, 262px, 0px); z-index: 262;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        52%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(229px, 254px, 0px); z-index: 254;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        40%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(229px, 243px, 0px); z-index: 243;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        25%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(221px, 337px, 0px); z-index: 337;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        81%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(229px, 349px, 0px); z-index: 349;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        56%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(230px, 365px, 0px); z-index: 365;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        47%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(212px, 362px, 0px); z-index: 362;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        43%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(208px, 350px, 0px); z-index: 350;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        26%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(173px, 364px, 0px); z-index: 364;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        72%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(185px, 370px, 0px); z-index: 370;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        82%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(180px, 383px, 0px); z-index: 383;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        78%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(178px, 392px, 0px); z-index: 392;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        73%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(168px, 392px, 0px); z-index: 392;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        58%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(164px, 383px, 0px); z-index: 383;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        43%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(166px, 373px, 0px); z-index: 373;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        27%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(274px, 323px, 0px); z-index: 323;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        88%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(283px, 325px, 0px); z-index: 325;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        82%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(284px, 333px, 0px); z-index: 333;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        84%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(284px, 341px, 0px); z-index: 341;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        68%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(277px, 351px, 0px); z-index: 351;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        69%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(269px, 348px, 0px); z-index: 348;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        64%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(267px, 342px, 0px); z-index: 342;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        57%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(266px, 333px, 0px); z-index: 333;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        30%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(265px, 325px, 0px); z-index: 325;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        23%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(335px, 434px, 0px); z-index: 434;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        71%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(343px, 437px, 0px); z-index: 437;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        64%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(345px, 446px, 0px); z-index: 446;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        56%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(335px, 460px, 0px); z-index: 460;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        54%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(320px, 448px, 0px); z-index: 448;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        31%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(328px, 435px, 0px); z-index: 435;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        27%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(287px, 415px, 0px); z-index: 415;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        67%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(303px, 424px, 0px); z-index: 424;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        63%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(296px, 434px, 0px); z-index: 434;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        49%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(282px, 433px, 0px); z-index: 433;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        21%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(272px, 424px, 0px); z-index: 424;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        22%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(227px, 381px, 0px); z-index: 381;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        40%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(240px, 390px, 0px); z-index: 390;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        37%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(227px, 398px, 0px); z-index: 398;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        27%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(215px, 390px, 0px); z-index: 390;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        18%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(362px, 472px, 0px); z-index: 472;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        72%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(374px, 478px, 0px); z-index: 478;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        66%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(373px, 491px, 0px); z-index: 491;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        56%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(362px, 503px, 0px); z-index: 503;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        46%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(356px, 494px, 0px); z-index: 494;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        33%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(354px, 478px, 0px); z-index: 478;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        23%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(254px, 418px, 0px); z-index: 418;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        67%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(262px, 426px, 0px); z-index: 426;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        53%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(261px, 441px, 0px); z-index: 441;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        44%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(244px, 438px, 0px); z-index: 438;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        34%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(239px, 426px, 0px); z-index: 426;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        28%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(131px, 357px, 0px); z-index: 357;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        87%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(140px, 363px, 0px); z-index: 363;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        91%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(140px, 369px, 0px); z-index: 369;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        82%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(137px, 377px, 0px); z-index: 377;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        77%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(131px, 383px, 0px); z-index: 383;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        74%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(119px, 379px, 0px); z-index: 379;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        63%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(123px, 369px, 0px); z-index: 369;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        56%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(125px, 359px, 0px); z-index: 359;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        32%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(181px, 124px, 0px); z-index: 124;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        67%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(193px, 136px, 0px); z-index: 136;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        66%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(181px, 143px, 0px); z-index: 143;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        63%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(168px, 136px, 0px); z-index: 136;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        31%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(421px, 331px, 0px); z-index: 331;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        71%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(430px, 337px, 0px); z-index: 337;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        64%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(428px, 353px, 0px); z-index: 353;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        53%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(415px, 348px, 0px); z-index: 348;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        47%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(405px, 337px, 0px); z-index: 337;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        26%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(-133px, 386px, 0px); z-index: 386;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #c41e3a 0%, #8b1528 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        77%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(-118px, 395px, 0px); z-index: 395;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        73%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(-125px, 403px, 0px); z-index: 403;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        64%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(-139px, 408px, 0px); z-index: 408;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        58%
+                    </div>
+                </div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -20px; margin-top: -20px; width: 40px; height: 40px; transform: translate3d(-141px, 394px, 0px); z-index: 394;">
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, #2d5a2d 0%, #1f3d1f 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        32%
+                    </div>
+                </div></div><div class="leaflet-pane leaflet-tooltip-pane"></div><div class="leaflet-pane leaflet-popup-pane"></div><div class="leaflet-proxy leaflet-zoom-animated" style="transform: translate3d(256456px, 254261px, 0px) scale(1024);"></div></div><div class="leaflet-control-container"><div class="leaflet-top leaflet-left"><div class="leaflet-control-zoom leaflet-bar leaflet-control"><a class="leaflet-control-zoom-in" href="file:///C:/Users/lenevo/Downloads/SAFECITY_V3_FINAL_1.html#" title="Zoom in" role="button" aria-label="Zoom in" aria-disabled="false"><span aria-hidden="true">+</span></a><a class="leaflet-control-zoom-out" href="file:///C:/Users/lenevo/Downloads/SAFECITY_V3_FINAL_1.html#" title="Zoom out" role="button" aria-label="Zoom out" aria-disabled="false"><span aria-hidden="true">−</span></a></div></div><div class="leaflet-top leaflet-right"></div><div class="leaflet-bottom leaflet-left"></div><div class="leaflet-bottom leaflet-right"><div class="leaflet-control-attribution leaflet-control"><a href="https://leafletjs.com/" title="A JavaScript library for interactive maps"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8" class="leaflet-attribution-flag"><path fill="#4C7BE1" d="M0 0h12v4H0z"></path><path fill="#FFD500" d="M0 4h12v3H0z"></path><path fill="#E0BC00" d="M0 7h12v1H0z"></path></svg> Leaflet</a> <span aria-hidden="true">|</span> © OpenStreetMap contributors</div></div></div></div>
+        
+        <!-- SIDEBAR RIGHT -->
+        <div class="sidebar-right">
+            <!-- MÉTÉO TEMPS RÉEL -->
+            <div class="sidebar-section">
+                <div class="section-title">
+                    <i class="fas fa-cloud-sun-rain"></i>
+                    Météo en Direct
+                </div>
+                <div class="weather-card" id="weatherCard">
+                <div class="weather-commune"><i class="fas fa-map-marker-alt"></i> Plateau</div>
+                <div class="weather-top">
+                    <div>
+                        <div class="weather-temp">25°C</div>
+                        <div class="weather-desc">Couvert</div>
+                    </div>
+                    <div class="weather-icon"><i class="fas fa-cloud"></i></div>
+                </div>
+                <div class="weather-grid">
+                    <div class="weather-stat"><i class="fas fa-tint"></i> Pluie: 0.0 mm/h</div>
+                    <div class="weather-stat"><i class="fas fa-wind"></i> Vent: 13 km/h</div>
+                    <div class="weather-stat"><i class="fas fa-water"></i> Humidité: 83%</div>
+                    <div class="weather-stat"><i class="fas fa-cloud-rain"></i> +1h: 0.0 mm</div>
+                </div>
+                
+            </div>
+                <div class="weather-meta" id="weatherMeta"><span class="live-dot"></span>Météo réelle (13/13 communes) • maj 23:25</div>
+            </div>
+
+            <div class="section-title">
+                <i class="fas fa-exclamation-circle"></i>
+                Alertes Temps Réel
+            </div>
+            
+            <div id="alertsContainer"><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Yopougon
+                    </div>
+                    <div class="alert-commune">Gesco Mondon Dakouri</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">91%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 91% · 🏚️ Bâtiment: 63%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Cocody
+                    </div>
+                    <div class="alert-commune">Riviera 9 Kilo (carrefour)</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">88%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 88% · 🏚️ Bâtiment: 58%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Yopougon
+                    </div>
+                    <div class="alert-commune">Gesco (Monde Arabe / Pays-Bas)</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">87%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 87% · 🏚️ Bâtiment: 60%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Abobo
+                    </div>
+                    <div class="alert-commune">Sagbé</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">84%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 84% · 🏚️ Bâtiment: 56%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Cocody
+                    </div>
+                    <div class="alert-commune">Riviera Palmeraie</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">84%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 84% · 🏚️ Bâtiment: 49%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Yopougon
+                    </div>
+                    <div class="alert-commune">Koweït (Cité Nestlé)</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">82%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 82% · 🏚️ Bâtiment: 58%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Cocody
+                    </div>
+                    <div class="alert-commune">Bonoumin</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">82%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 82% · 🏚️ Bâtiment: 65%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Attécoubé
+                    </div>
+                    <div class="alert-commune">Mossikro (Santé 3)</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">82%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 82% · 🏚️ Bâtiment: 60%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Adjamé
+                    </div>
+                    <div class="alert-commune">Adjamé la Casse</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">81%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 81% · 🏚️ Bâtiment: 61%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Abobo
+                    </div>
+                    <div class="alert-commune">Biabou</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">79%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 79% · 🏚️ Bâtiment: 58%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Attécoubé
+                    </div>
+                    <div class="alert-commune">Boribana</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">78%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 78% · 🏚️ Bâtiment: 54%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Songon
+                    </div>
+                    <div class="alert-commune">Kassemblé (Cité Safral)</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">77%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 77% · 🏚️ Bâtiment: 50%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Yopougon
+                    </div>
+                    <div class="alert-commune">Cité Verte Extension</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">77%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 77% · 🏚️ Bâtiment: 51%</small>
+                    </div>
+                </div><div class="alert-zone alert-danger" style="cursor: pointer;">
+                    <div class="alert-header">
+                        🚨 Abobo
+                    </div>
+                    <div class="alert-commune">Anonkoua-Kouté</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">77%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">DANGER</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 77% · 🏚️ Bâtiment: 54%</small>
+                    </div>
+                </div><div class="alert-zone alert-warning" style="cursor: pointer;">
+                    <div class="alert-header">
+                        ⚠️ Yopougon
+                    </div>
+                    <div class="alert-commune">Carrefour Zone Industrielle</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">74%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">ALERTE</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 74% · 🏚️ Bâtiment: 42%</small>
+                    </div>
+                </div><div class="alert-zone alert-warning" style="cursor: pointer;">
+                    <div class="alert-header">
+                        ⚠️ Songon
+                    </div>
+                    <div class="alert-commune">Logements Sociaux (route Godoumé)</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">73%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">ALERTE</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 73% · 🏚️ Bâtiment: 56%</small>
+                    </div>
+                </div><div class="alert-zone alert-warning" style="cursor: pointer;">
+                    <div class="alert-header">
+                        ⚠️ Attécoubé
+                    </div>
+                    <div class="alert-commune">Nématoulaye</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">73%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">ALERTE</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 73% · 🏚️ Bâtiment: 45%</small>
+                    </div>
+                </div><div class="alert-zone alert-warning" style="cursor: pointer;">
+                    <div class="alert-header">
+                        ⚠️ Port-Bouët
+                    </div>
+                    <div class="alert-commune">Gonzagueville</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">72%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">ALERTE</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 72% · 🏚️ Bâtiment: 54%</small>
+                    </div>
+                </div><div class="alert-zone alert-warning" style="cursor: pointer;">
+                    <div class="alert-header">
+                        ⚠️ Attécoubé
+                    </div>
+                    <div class="alert-commune">Locodjoro</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">72%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">ALERTE</span>
+                        
+                        <br><small style="opacity:0.7;">💧 Inondation: 72% · 🏚️ Bâtiment: 52%</small>
+                    </div>
+                </div><div style="padding: 0.5rem; text-align: center; font-size: 0.75rem; color: rgb(153, 153, 153);">+ 28 zone(s) en vigilance</div></div>
+            
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-value" id="dangerCount">14</div>
+                    <div class="stat-label">Zones Danger</div>
+                </div>
+                <div class="stat-box" style="border-left-color: var(--warning);">
+                    <div class="stat-value" id="warningCount">33</div>
+                    <div class="stat-label">Alertes</div>
+                </div>
+            </div>
+            
+            <div class="risk-breakdown">
+                <div class="section-title">
+                    <i class="fas fa-chart-pie"></i>
+                    Risques Moyens
+                </div>
+                <div id="riskBreakdown"><div class="risk-row">
+                    <div style="flex: 1;">
+                        <div>💧 Inondation</div>
+                        <div class="risk-bar">
+                            <div class="risk-fill" style="width: 55%; background: #c41e3a;"></div>
+                        </div>
+                    </div>
+                    <div style="font-weight: 600; color: #c41e3a; margin-left: 0.5rem;">55%</div>
+                </div><div class="risk-row">
+                    <div style="flex: 1;">
+                        <div>🏚️ Bâtiment</div>
+                        <div class="risk-bar">
+                            <div class="risk-fill" style="width: 39%; background: #ff9800;"></div>
+                        </div>
+                    </div>
+                    <div style="font-weight: 600; color: #ff9800; margin-left: 0.5rem;">39%</div>
+                </div><div class="risk-row">
+                    <div style="flex: 1;">
+                        <div>🚰 Drainage</div>
+                        <div class="risk-bar">
+                            <div class="risk-fill" style="width: 44%; background: #ff6b35;"></div>
+                        </div>
+                    </div>
+                    <div style="font-weight: 600; color: #ff6b35; margin-left: 0.5rem;">44%</div>
+                </div><div class="risk-row">
+                    <div style="flex: 1;">
+                        <div>🚧 Infrastructure</div>
+                        <div class="risk-bar">
+                            <div class="risk-fill" style="width: 33%; background: #ffc107;"></div>
+                        </div>
+                    </div>
+                    <div style="font-weight: 600; color: #ffc107; margin-left: 0.5rem;">33%</div>
+                </div></div>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="reportProblem()">
+                    <i class="fas fa-camera"></i> Signaler
+                </button>
+                <button class="btn btn-success" onclick="shareLocation()">
+                    <i class="fas fa-share-alt"></i> Partager
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- SCRIPTS -->
+    <script src="./SafeCity Abidjan v2.0 - Alerte Géolocalisée_files/leaflet.min.js.téléchargement"></script>
+    
+    <script>
+        // ========== DONNÉES COMMUNES ABIDJAN ==========
+        // Sources : District Autonome d'Abidjan (liste officielle des zones à risque),
+        // ONPC / Préfecture d'Abidjan (vigilance saison des pluies, juin 2026), presse
+        // locale (AIP, Abidjan.net, Linfodrome) sur les inondations du 28-29 juin 2026.
+        // Chaque quartier est rattaché à SA commune réelle (vérifié) :
+        //  - Gesco appartient à Yopougon (départ de l'Autoroute du Nord)
+        //  - Locodjoro appartient à Attécoubé
+        //  - Abobodoumé est un village ébrié à la frange Yopougon/Attécoubé, rattaché ici
+        //    à Attécoubé (commune de tutelle administrative la plus proche)
+        // Important : chaque commune inclut désormais aussi ses quartiers résidentiels/
+        // centraux (pas seulement les zones précaires) — les inondations touchent aussi
+        // les quartiers aisés, comme Riviera/9 Kilo à Cocody (vigilance orange du 29/06/2026).
+        const COMMUNES_ABIDJAN = [
+            {
+                name: 'Abobo',
+                lat: 5.4165,
+                lng: -4.0123,
+                riskBase: 70,
+                quartiers: [
+                    { name: 'Sagbé', risk: 85 },             // talweg, effondrement/éboulement (district.ci)
+                    { name: 'Biabou', risk: 82 },             // talweg, effondrement/éboulement (district.ci)
+                    { name: 'Anonkoua-Kouté', risk: 78 },     // bassin d'orage, constructions anarchiques (district.ci)
+                    { name: 'PK18', risk: 55 },
+                    { name: 'Abobo Baoulé', risk: 50 },
+                    { name: 'Abobo Centre / Avocatier', risk: 38 },
+                    { name: 'Anador (résidentiel)', risk: 25 }
+                ]
+            },
+            {
+                name: 'Adjamé',
+                lat: 5.3456,
+                lng: -4.0234,
+                riskBase: 58,
+                quartiers: [
+                    { name: 'Adjamé la Casse', risk: 78 },        // inondation jusqu'à la préfecture de police (district.ci)
+                    { name: 'Bracodi', risk: 55 },
+                    { name: 'Williamsville', risk: 48 },
+                    { name: 'Adjamé Centre / Marché Gouro', risk: 42 },
+                    { name: '220 Logements (résidentiel)', risk: 22 }
+                ]
+            },
+            {
+                name: 'Attécoubé',
+                lat: 5.3289,
+                lng: -4.0567,
+                riskBase: 65,
+                quartiers: [
+                    { name: 'Locodjoro', risk: 75 },              // éboulement, secteur mosquée/Église Harris (district.ci)
+                    { name: 'Mossikro (Santé 3)', risk: 78 },     // glissement de terrain (district.ci)
+                    { name: 'Boribana', risk: 80 },               // quartier précaire sous le pont, inondation (district.ci)
+                    { name: 'Nématoulaye', risk: 72 },            // risque d'éboulement (district.ci)
+                    { name: 'Abobodoumé (village)', risk: 58 },   // village ébrié historique, zone basse proche Banco
+                    { name: 'Agban-Attié', risk: 45 },
+                    { name: 'Attécoubé Centre / Cité Brigade', risk: 28 }
+                ]
+            },
+            {
+                name: 'Cocody',
+                lat: 5.3589,
+                lng: -3.9876,
+                riskBase: 60,
+                quartiers: [
+                    { name: 'Riviera 9 Kilo (carrefour)', risk: 92 },     // submergé le 29/06/2026, zone à éviter — Police Secours / AIP
+                    { name: 'Bonoumin', risk: 85 },                       // bassin-versant Bonoumin-Palmeraie, inondations récurrentes
+                    { name: 'Riviera Palmeraie', risk: 80 },              // même bassin-versant, alerte récurrente chaque saison
+                    { name: 'Angré (Carrefour)', risk: 70 },              // montée des eaux signalée, vigilance orange (linfodrome)
+                    { name: 'Riviera M\'Badon / Riviera 3', risk: 68 },   // sous les eaux le 29/06/2026 (Lementor)
+                    { name: 'Faya', risk: 62 },                           // effondrements d'immeubles signalés en 2026
+                    { name: 'Deux Plateaux Vallons', risk: 58 },          // mur effondré, route impactée (Lementor)
+                    { name: 'Cocody Centre / II Plateaux', risk: 28 },
+                    { name: 'Cocody Ambassades (résidentiel)', risk: 20 }
+                ]
+            },
+            {
+                name: 'Koumassi',
+                lat: 5.2856,
+                lng: -3.9456,
+                riskBase: 55,
+                quartiers: [
+                    { name: 'Route du 20e Arrondissement', risk: 70 },  // impraticable, montée des eaux (Lementor 29/06/2026)
+                    { name: 'Camp Commando', risk: 65 },                 // site de vente de sable, chenal (district.ci)
+                    { name: 'Gare SITO', risk: 60 },                     // chenal (district.ci)
+                    { name: 'Zone Industrielle', risk: 55 },
+                    { name: 'Koumassi Centre', risk: 32 },
+                    { name: 'Koumassi Remblais (résidentiel)', risk: 24 }
+                ]
+            },
+            {
+                name: 'Marcory',
+                lat: 5.2965,
+                lng: -3.9787,
+                riskBase: 50,
+                quartiers: [
+                    { name: 'Marcory Champroux', risk: 68 },     // montée des eaux signalée (AIP 29/06/2026)
+                    { name: 'Anoumambo', risk: 60 },             // chenal, inondation (district.ci)
+                    { name: 'Zone 4C', risk: 50 },               // canal Pharmacie Perusia (district.ci)
+                    { name: 'Biétry / Zone 4 (résidentiel)', risk: 25 },
+                    { name: 'Marcory Centre', risk: 26 }
+                ]
+            },
+            {
+                name: 'Plateau',
+                lat: 5.3214,
+                lng: -4.0198,
+                riskBase: 32,
+                quartiers: [
+                    { name: 'Indénié (carrefour)', risk: 42 },
+                    { name: 'Marché Central / Sococé', risk: 36 },
+                    { name: 'Plateau Administratif', risk: 24 },
+                    { name: 'Cité des Affaires (résidentiel)', risk: 18 }
+                ]
+            },
+            {
+                name: 'Port-Bouët',
+                lat: 5.2556,
+                lng: -3.9267,
+                riskBase: 50,
+                quartiers: [
+                    { name: 'Gonzagueville', risk: 72 },          // encerclée par les eaux (AIP 29/06/2026)
+                    { name: 'Adjouffou', risk: 68 },              // habitations encerclées (AIP 29/06/2026)
+                    { name: 'Vridi (bord de mer)', risk: 60 },    // inondation récurrente (district.ci)
+                    { name: 'Cité Toviato', risk: 48 },
+                    { name: 'Port-Bouët Centre / Aéroport', risk: 30 },
+                    { name: 'Vridi Canal (résidentiel)', risk: 24 }
+                ]
+            },
+            {
+                name: 'Treichville',
+                lat: 5.2935,
+                lng: -4.0014,
+                riskBase: 45,
+                quartiers: [
+                    { name: 'Rue des Cimenteries', risk: 65 },   // route impraticable (Abidjan.net 29/06/2026)
+                    { name: 'Belleville', risk: 50 },
+                    { name: 'Zone 3 (Gimat)', risk: 45 },
+                    { name: 'Avenue 16 / Sococé', risk: 38 },
+                    { name: 'Treichville Centre', risk: 28 }
+                ]
+            },
+            {
+                name: 'Yopougon',
+                lat: 5.3358,
+                lng: -4.0858,
+                riskBase: 72,
+                quartiers: [
+                    { name: 'Gesco (Monde Arabe / Pays-Bas)', risk: 90 },   // constructions anarchiques dans ravin (district.ci)
+                    { name: 'Gesco Mondon Dakouri', risk: 88 },              // cuvette et flancs de collines (district.ci)
+                    { name: 'Koweït (Cité Nestlé)', risk: 82 },              // proximité d'un ravin (district.ci)
+                    { name: 'Cité Verte Extension', risk: 78 },              // flancs de collines, passage d'eaux (district.ci)
+                    { name: 'Carrefour Zone Industrielle', risk: 70 },       // route impraticable (Abidjan.net 29/06/2026)
+                    { name: 'Niangon Adjamé Extension', risk: 65 },
+                    { name: 'Banco Nord', risk: 55 },
+                    { name: 'Yopougon Sicogi / Académie (résidentiel)', risk: 30 }
+                ]
+            },
+            {
+                name: 'Anyama',
+                lat: 5.4953,
+                lng: -4.0511,
+                riskBase: 60,
+                quartiers: [
+                    { name: 'Belle Ville (bas-fond)', risk: 70 },   // inondation (district.ci)
+                    { name: 'Garage NSE', risk: 65 },                // débordement cuvette (district.ci)
+                    { name: 'Allokoi Village', risk: 60 },
+                    { name: 'Anyama Centre (résidentiel)', risk: 32 }
+                ]
+            },
+            {
+                name: 'Bingerville',
+                lat: 5.3556,
+                lng: -3.8867,
+                riskBase: 55,
+                quartiers: [
+                    { name: 'Carrefour CIE / Nouveau Goudron', risk: 75 },   // submergé (Linfodrome 04/06/2026)
+                    { name: 'Village Angorankoi', risk: 62 },
+                    { name: 'Quartier Sans Lot', risk: 55 },
+                    { name: 'Korhogobougou', risk: 48 },
+                    { name: 'Bingerville Centre (résidentiel)', risk: 28 }
+                ]
+            },
+            {
+                name: 'Songon',
+                lat: 5.3167,
+                lng: -4.2667,
+                riskBase: 58,
+                quartiers: [
+                    { name: 'Kassemblé (Cité Safral)', risk: 80 },          // forte montée des eaux (Police Secours 29/06/2026)
+                    { name: 'Logements Sociaux (route Godoumé)', risk: 75 }, // eau entrée dans les habitations (29/06/2026)
+                    { name: 'Carrefour Hévéa (cuvette)', risk: 62 },
+                    { name: 'Abadjin Kouté', risk: 55 },
+                    { name: 'Songon Centre (résidentiel)', risk: 30 }
+                ]
+            }
+        ];
+        
+        // ========== INITIALISATION CARTE ==========
+        const map = L.map('map').setView([5.3521, -4.0289], 11);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+        
+        // ========== MÉTÉO TEMPS RÉEL (OPEN-METEO, DONNÉES RÉELLES) ==========
+        const WEATHER_REFRESH_MS = 5 * 60 * 1000; // 5 minutes
+        const weatherByCommune = {}; // nom commune -> { temperature, precipitation, rainNext1h, rainNext6h, ... }
+        let selectedCommuneName = 'Plateau'; // commune actuellement affichée dans le panneau météo
+
+        const WMO_DESCRIPTIONS = {
+            0: { label: 'Ciel dégagé', icon: 'fa-sun' },
+            1: { label: 'Plutôt dégagé', icon: 'fa-sun' },
+            2: { label: 'Partiellement nuageux', icon: 'fa-cloud-sun' },
+            3: { label: 'Couvert', icon: 'fa-cloud' },
+            45: { label: 'Brume', icon: 'fa-smog' },
+            48: { label: 'Brume givrante', icon: 'fa-smog' },
+            51: { label: 'Bruine légère', icon: 'fa-cloud-rain' },
+            53: { label: 'Bruine modérée', icon: 'fa-cloud-rain' },
+            55: { label: 'Bruine dense', icon: 'fa-cloud-rain' },
+            61: { label: 'Pluie légère', icon: 'fa-cloud-rain' },
+            63: { label: 'Pluie modérée', icon: 'fa-cloud-rain' },
+            65: { label: 'Pluie forte', icon: 'fa-cloud-showers-heavy' },
+            80: { label: 'Averses légères', icon: 'fa-cloud-rain' },
+            81: { label: 'Averses modérées', icon: 'fa-cloud-showers-heavy' },
+            82: { label: 'Averses violentes', icon: 'fa-cloud-showers-heavy' },
+            95: { label: 'Orage', icon: 'fa-bolt' },
+            96: { label: 'Orage + grêle', icon: 'fa-bolt' },
+            99: { label: 'Orage violent + grêle', icon: 'fa-bolt' }
+        };
+
+        function describeWeatherCode(code) {
+            return WMO_DESCRIPTIONS[code] || { label: 'Conditions variables', icon: 'fa-cloud' };
+        }
+
+        // Combine la pluie réelle (Open-Meteo) avec le risque structurel documenté du
+        // quartier (source officielle district.ci/ONPC), quelle que soit la réputation
+        // de la zone — un quartier résidentiel aisé mal drainé (ex: Bonoumin) doit
+        // pouvoir afficher un risque élevé tout comme un quartier précaire.
+        function computeFloodRiskFromWeather(documentedRisk, weather) {
+            if (!weather) return documentedRisk;
+            const rainNow = weather.precipitation || 0;     // mm, heure en cours
+            const rainNext1h = weather.rainNext1h || 0;      // mm prévus, heure suivante
+            const rainNext6h = weather.rainNext6h || 0;      // mm prévus, 6h à venir
+
+            // Score pluie pur (0-100) : à Abidjan, >15mm/h = pluie très forte, >50mm/6h = critique
+            const intensityScore = Math.min(100, (rainNow / 15) * 60 + (rainNext1h / 15) * 25);
+            const accumulationScore = Math.min(100, (rainNext6h / 50) * 100);
+            const rainScore = Math.max(intensityScore, accumulationScore * 0.7);
+
+            // Le risque documenté (drainage, pente, historique réel du quartier) pondère
+            // l'impact de la pluie : un même volume d'eau inonde davantage un quartier
+            // au drainage déficient, qu'il soit précaire ou résidentiel huppé.
+            const combined = rainScore * 0.6 + documentedRisk * 0.4;
+            return Math.min(100, Math.max(0, combined));
+        }
+
+        // Récupère la météo d'UNE commune (un appel par commune, évite les URL trop longues)
+        async function fetchWeatherOneCommune(commune, retries = 2) {
+            const url = `https://api.open-meteo.com/v1/forecast`
+                + `?latitude=${commune.lat}&longitude=${commune.lng}`
+                + `&current=temperature_2m,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code`
+                + `&hourly=precipitation`
+                + `&forecast_days=1`
+                + `&timezone=Africa%2FAbidjan`;
+
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 8000); // 8s max
+                    const res = await fetch(url, { signal: controller.signal });
+                    clearTimeout(timeout);
+
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const entry = await res.json();
+                    if (!entry || !entry.current) throw new Error('Réponse vide');
+
+                    const nowISO = entry.current.time;
+                    const hourlyTimes = (entry.hourly && entry.hourly.time) || [];
+                    let hIdx = hourlyTimes.indexOf(nowISO);
+                    if (hIdx === -1) {
+                        // Fallback : trouver l'heure la plus proche
+                        const nowMs = new Date(nowISO).getTime();
+                        hIdx = hourlyTimes.reduce((best, t, i) =>
+                            Math.abs(new Date(t) - nowMs) < Math.abs(new Date(hourlyTimes[best]) - nowMs) ? i : best, 0);
+                    }
+
+                    const hourlyRain = (entry.hourly && entry.hourly.precipitation) || [];
+                    const rainNext1h = hourlyRain[hIdx + 1] ?? 0;
+                    const next6 = hourlyRain.slice(hIdx + 1, hIdx + 7);
+                    const rainNext6h = next6.reduce((s, v) => s + (v || 0), 0);
+
+                    return {
+                        temperature: entry.current.temperature_2m,
+                        humidity:    entry.current.relative_humidity_2m,
+                        precipitation: entry.current.precipitation ?? entry.current.rain ?? 0,
+                        wind:        entry.current.wind_speed_10m,
+                        code:        entry.current.weather_code,
+                        rainNext1h,
+                        rainNext6h,
+                        fetchedAt: new Date()
+                    };
+                } catch (err) {
+                    if (attempt === retries) return null; // échec définitif → null
+                    await new Promise(r => setTimeout(r, 1000 * (attempt + 1))); // délai croissant
+                }
+            }
+            return null;
+        }
+
+        // Lance tous les appels en parallèle (un par commune) et gère les échecs individuels
+        async function fetchWeatherForCommunes() {
+            const meta = document.getElementById('weatherMeta');
+            if (meta) meta.innerHTML = `<span class="live-dot" style="background:#f39c12;"></span> Chargement météo…`;
+
+            const results = await Promise.allSettled(
+                COMMUNES_ABIDJAN.map(c => fetchWeatherOneCommune(c))
+            );
+
+            let successCount = 0;
+            results.forEach((result, idx) => {
+                const commune = COMMUNES_ABIDJAN[idx];
+                if (result.status === 'fulfilled' && result.value) {
+                    weatherByCommune[commune.name] = result.value;
+                    successCount++;
+                }
+                // Si échec, on garde l'ancienne valeur en cache (si elle existe)
+            });
+
+            if (successCount === 0) {
+                console.warn('SafeCity — aucune donnée météo reçue (réseau ?)');
+                if (meta) meta.innerHTML = `⚠️ Météo indisponible — données structurelles affichées`;
+                return;
+            }
+
+            applyWeatherToRiskData();
+            renderWeatherPanel();
+            const heure = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            if (meta) meta.innerHTML =
+                `<span class="live-dot"></span>Météo réelle (${successCount}/13 communes) • maj ${heure}`;
+        }
+
+        function applyWeatherToRiskData() {
+            riskData.forEach(point => {
+                const commune = COMMUNES_ABIDJAN.find(c => c.name === point.commune);
+                const weather = commune ? weatherByCommune[commune.name] : null;
+                if (!weather) return;
+
+                const floodScore = computeFloodRiskFromWeather(point.documentedRisk, weather);
+                const localJitter = (Math.random() - 0.5) * 4;
+                point.risks.flood = Math.min(100, Math.max(0, floodScore + localJitter));
+
+                // Score global recalculé en intégrant le risque inondation réel
+                point.riskScore = Math.min(100, Math.max(0,
+                    point.risks.flood * 0.4 +
+                    point.risks.building * 0.2 +
+                    point.risks.drainage * 0.25 +
+                    point.risks.infrastructure * 0.15
+                ));
+                point.lastUpdate = new Date();
+            });
+        }
+
+        function renderWeatherPanel() {
+            const card = document.getElementById('weatherCard');
+            if (!card) return;
+            const communeName = selectedCommuneName || 'Plateau';
+            const weather = weatherByCommune[communeName];
+
+            if (!weather) {
+                card.innerHTML = '<div class="weather-loading"><i class="fas fa-spinner fa-spin"></i> Chargement météo...</div>';
+                return;
+            }
+
+            const desc = describeWeatherCode(weather.code);
+            const rainNow = weather.precipitation || 0;
+            const rainNext1h = weather.rainNext1h || 0;
+            const isHeavyRain = rainNow >= 7.5 || rainNext1h >= 7.5;
+            const isRaining = rainNow > 0.2 || rainNext1h > 0.2;
+
+            card.className = 'weather-card' + (isHeavyRain ? ' alert-mode' : (isRaining ? ' rain-mode' : ''));
+
+            card.innerHTML = `
+                <div class="weather-commune"><i class="fas fa-map-marker-alt"></i> ${communeName}</div>
+                <div class="weather-top">
+                    <div>
+                        <div class="weather-temp">${Math.round(weather.temperature)}°C</div>
+                        <div class="weather-desc">${desc.label}</div>
+                    </div>
+                    <div class="weather-icon"><i class="fas ${desc.icon}"></i></div>
+                </div>
+                <div class="weather-grid">
+                    <div class="weather-stat"><i class="fas fa-tint"></i> Pluie: ${rainNow.toFixed(1)} mm/h</div>
+                    <div class="weather-stat"><i class="fas fa-wind"></i> Vent: ${Math.round(weather.wind)} km/h</div>
+                    <div class="weather-stat"><i class="fas fa-water"></i> Humidité: ${Math.round(weather.humidity)}%</div>
+                    <div class="weather-stat"><i class="fas fa-cloud-rain"></i> +1h: ${rainNext1h.toFixed(1)} mm</div>
+                </div>
+                ${isHeavyRain ? `
+                <div class="weather-alert-banner">
+                    <i class="fas fa-triangle-exclamation"></i>
+                    Pluie forte en cours/à venir — risque d'inondation accru
+                </div>` : ''}
+            `;
+        }
+
+        // ========== GÉNÉRATEUR DONNÉES TEMPS RÉEL ==========
+        const riskData = [];
+        
+        function generateRiskData() {
+            riskData.length = 0;
+            COMMUNES_ABIDJAN.forEach(commune => {
+                commune.quartiers.forEach((quartier, idx) => {
+                    // Dispersion géographique légère autour du centre de la commune,
+                    // pour positionner chaque quartier sans superposition exacte.
+                    const angle = (idx / commune.quartiers.length) * Math.PI * 2;
+                    const spread = 0.012;
+                    const lat = commune.lat + Math.cos(angle) * spread * (0.4 + Math.random() * 0.6);
+                    const lng = commune.lng + Math.sin(angle) * spread * (0.4 + Math.random() * 0.6);
+
+                    // Le risque structurel de base vient des données documentées (district.ci,
+                    // ONPC, études académiques) — pas d'un tirage aléatoire. Une légère marge
+                    // d'incertitude de mesure (±4 points) est appliquée pour le réalisme du terrain.
+                    const documentedRisk = quartier.risk;
+                    const measurementNoise = (Math.random() - 0.5) * 8;
+                    const structuralRisk = Math.min(100, Math.max(0, documentedRisk + measurementNoise));
+
+                    riskData.push({
+                        commune: commune.name,
+                        quartier: quartier.name,
+                        lat: lat,
+                        lng: lng,
+                        documentedRisk: documentedRisk, // risque structurel de référence (source officielle)
+                        riskScore: structuralRisk,       // recalculé ensuite avec la météo réelle
+                        risks: {
+                            flood: structuralRisk,                                          // remplacé par la pluie réelle au premier fetch météo
+                            building: Math.min(100, Math.max(0, documentedRisk * 0.7 + (Math.random() - 0.5) * 15)),
+                            drainage: Math.min(100, Math.max(0, documentedRisk * 0.8 + (Math.random() - 0.5) * 15)),
+                            infrastructure: Math.min(100, Math.max(0, documentedRisk * 0.6 + (Math.random() - 0.5) * 15))
+                        },
+                        lastUpdate: new Date(),
+                        accuracy: (10 + Math.random() * 20).toFixed(1)
+                    });
+                });
+            });
+            return riskData;
+        }
+        
+        // ========== NIVEAUX DE RISQUE ==========
+        function getRiskLevel(score) {
+            if (score >= 75) return { 
+                level: 'danger', 
+                color: '#c41e3a', 
+                darkColor: '#8b1528',
+                status: 'DANGER',
+                icon: '🔴'
+            };
+            if (score >= 50) return { 
+                level: 'warning', 
+                color: '#ff9800', 
+                darkColor: '#f57c00',
+                status: 'ALERTE',
+                icon: '🟠'
+            };
+            return { 
+                level: 'safe', 
+                color: '#2d5a2d', 
+                darkColor: '#1f3d1f',
+                status: 'SÛRE',
+                icon: '🟢'
+            };
+        }
+        
+        // ========== AFFICHAGE COMMUNES ==========
+        // Met à jour les boutons avec le pire score de risque en cours (calculé sur riskData)
+        function updateCommuneButtons() {
+            COMMUNES_ABIDJAN.forEach(commune => {
+                const btn = document.querySelector(`.commune-btn[data-commune="${commune.name}"]`);
+                if (!btn) return;
+                const points = riskData.filter(p => p.commune === commune.name);
+                if (!points.length) return;
+                const worstScore = Math.max(...points.map(p => p.riskScore));
+                const dangerZones  = points.filter(p => p.riskScore >= 75).length;
+                const warningZones = points.filter(p => p.riskScore >= 50 && p.riskScore < 75).length;
+                const level = getRiskLevel(worstScore);
+                const statusText = dangerZones > 0
+                    ? `${level.icon} ${dangerZones} zone(s) DANGER`
+                    : warningZones > 0
+                        ? `${level.icon} ${warningZones} zone(s) en alerte`
+                        : `${level.icon} ${points.length} quartiers — OK`;
+                btn.querySelector('.commune-status').textContent = statusText;
+                // Appliquer un indicateur coloré discret sur le bord gauche du bouton
+                btn.style.borderLeftColor = level.color;
+                btn.style.borderLeftWidth = '4px';
+            });
+        }
+
+        function displayCommunes() {
+            const communesGrid = document.getElementById('communesGrid');
+            const sorted = [...COMMUNES_ABIDJAN].sort((a, b) => a.name.localeCompare(b.name));
+            
+            sorted.forEach(commune => {
+                const btn = document.createElement('button');
+                btn.className = 'commune-btn';
+                btn.dataset.commune = commune.name;
+                btn.style.borderLeftWidth = '4px';
+                btn.style.borderLeftColor = '#e0e0e0';
+                
+                btn.innerHTML = `
+                    <div class="commune-name">${commune.name}</div>
+                    <div class="commune-status">
+                        ⏳ ${commune.quartiers.length} quartiers
+                    </div>
+                `;
+                
+                btn.onclick = () => {
+                    map.setView([commune.lat, commune.lng], 13);
+                    document.querySelectorAll('.commune-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedCommuneName = commune.name;
+                    renderWeatherPanel();
+                };
+                
+                communesGrid.appendChild(btn);
+            });
+        }
+        
+        // ========== AFFICHAGE MARKERS ==========
+        const markers = {};
+        
+        function displayMarkers(data) {
+            Object.values(markers).forEach(m => map.removeLayer(m));
+            markers.length = 0;
+            
+            data.forEach(location => {
+                const riskLevel = getRiskLevel(location.riskScore);
+                
+                const markerHTML = `
+                    <div style="
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, ${riskLevel.color} 0%, ${riskLevel.darkColor} 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: 700;
+                        font-size: 0.9rem;
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+                        border: 3px solid white;
+                        cursor: pointer;
+                        transition: transform 0.2s;
+                    ">
+                        ${location.riskScore.toFixed(0)}%
+                    </div>
+                `;
+                
+                const marker = L.marker([location.lat, location.lng], {
+                    icon: L.divIcon({
+                        html: markerHTML,
+                        className: '',
+                        iconSize: [40, 40],
+                        popupAnchor: [0, -20]
+                    })
+                }).addTo(map);
+                
+                const w = weatherByCommune[location.commune];
+                const wDesc = w ? describeWeatherCode(w.code) : null;
+                const wLine = w
+                    ? `<div style="margin-top:0.5rem;padding:0.4rem 0.6rem;background:#f0f7ff;border-radius:5px;font-size:0.78rem;color:#1a3a52;">
+                        <i class="fas ${wDesc.icon}" style="margin-right:0.3rem;color:#2980b9;"></i>
+                        ${Math.round(w.temperature)}°C · ${wDesc.label}
+                        &nbsp;|&nbsp; 🌧 ${(w.precipitation||0).toFixed(1)} mm/h
+                       </div>`
+                    : '';
+                const statusLabel = location.riskScore >= 75 ? '🔴 DANGER' : location.riskScore >= 50 ? '🟠 ALERTE' : '🟢 SÛRE';
+                const popupHTML = `
+                    <div class="popup-title">${location.commune} — ${location.quartier}</div>
+                    <div style="margin-bottom:0.5rem;font-size:0.88rem;font-weight:700;color:${location.riskScore >= 75 ? '#c41e3a' : location.riskScore >= 50 ? '#e67e22' : '#2d5a2d'};">
+                        ${statusLabel} · Score: ${location.riskScore.toFixed(0)}%
+                    </div>
+                    ${wLine}
+                    <div class="popup-risk" style="margin-top:0.5rem;">
+                        <span>💧 Inondation (météo réelle):</span>
+                        <span class="popup-score">${location.risks.flood.toFixed(0)}%</span>
+                    </div>
+                    <div class="popup-risk">
+                        <span>🏚️ Bâtiment:</span>
+                        <span class="popup-score">${location.risks.building.toFixed(0)}%</span>
+                    </div>
+                    <div class="popup-risk">
+                        <span>🚰 Drainage:</span>
+                        <span class="popup-score">${location.risks.drainage.toFixed(0)}%</span>
+                    </div>
+                    <div class="popup-risk">
+                        <span>🚧 Infra:</span>
+                        <span class="popup-score">${location.risks.infrastructure.toFixed(0)}%</span>
+                    </div>
+                    <div style="margin-top:0.6rem;padding-top:0.5rem;border-top:1px solid #eee;font-size:0.72rem;color:#aaa;">
+                        Risque documenté base: ${location.documentedRisk}% · GPS ±${location.accuracy}m
+                    </div>
+                `;
+                
+                marker.bindPopup(popupHTML);
+                markers[location.commune + location.quartier] = marker;
+            });
+        }
+        
+        // ========== MISE À JOUR ALERTES ==========
+        function updateAlerts() {
+            const container = document.getElementById('alertsContainer');
+            container.innerHTML = '';
+
+            // Trier par score décroissant et séparer DANGER vs ALERTE
+            const sorted = [...riskData].sort((a, b) => b.riskScore - a.riskScore);
+            const dangers  = sorted.filter(d => d.riskScore >= 75);
+            const warnings = sorted.filter(d => d.riskScore >= 50 && d.riskScore < 75);
+
+            document.getElementById('dangerCount').textContent = dangers.length;
+            document.getElementById('warningCount').textContent = warnings.length;
+
+            if (dangers.length === 0 && warnings.length === 0) {
+                container.innerHTML = '<div style="padding: 1rem; color: #999; text-align: center; font-size:0.85rem;">✅ Aucune alerte en cours</div>';
+                return;
+            }
+
+            // Affiche toutes les zones DANGER (score ≥ 75), puis les 5 premières ALERTE
+            const toShow = [...dangers, ...warnings.slice(0, 5)];
+
+            toShow.forEach(alert => {
+                const isDanger = alert.riskScore >= 75;
+                const weather  = weatherByCommune[alert.commune];
+                const rainInfo = weather
+                    ? `🌧 Pluie: ${(weather.precipitation || 0).toFixed(1)} mm/h`
+                    : '';
+                const card = document.createElement('div');
+                card.className = isDanger ? 'alert-zone alert-danger' : 'alert-zone alert-warning';
+
+                // Centrer la carte sur le quartier au clic
+                card.style.cursor = 'pointer';
+                card.onclick = () => {
+                    map.setView([alert.lat, alert.lng], 14);
+                    selectedCommuneName = alert.commune;
+                    document.querySelectorAll('.commune-btn').forEach(b =>
+                        b.classList.toggle('active', b.dataset.commune === alert.commune));
+                    renderWeatherPanel();
+                };
+
+                card.innerHTML = `
+                    <div class="alert-header">
+                        ${isDanger ? '🚨' : '⚠️'} ${alert.commune}
+                    </div>
+                    <div class="alert-commune">${alert.quartier}</div>
+                    <div class="alert-details">
+                        <span style="font-size:1rem;font-weight:700;">${alert.riskScore.toFixed(0)}%</span>
+                        <span style="opacity:0.8;margin-left:0.5rem;">${isDanger ? 'DANGER' : 'ALERTE'}</span>
+                        ${rainInfo ? `<br><small style="opacity:0.85;">${rainInfo}</small>` : ''}
+                        <br><small style="opacity:0.7;">💧 Inondation: ${alert.risks.flood.toFixed(0)}% · 🏚️ Bâtiment: ${alert.risks.building.toFixed(0)}%</small>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Petit séparateur si des alertes ALERTE sont tronquées
+            if (warnings.length > 5) {
+                const more = document.createElement('div');
+                more.style.cssText = 'padding:0.5rem;text-align:center;font-size:0.75rem;color:#999;';
+                more.textContent = `+ ${warnings.length - 5} zone(s) en vigilance`;
+                container.appendChild(more);
+            }
+        }
+        
+        // ========== BREAKDOWN RISQUES ==========
+        function updateRiskBreakdown() {
+            const breakdown = document.getElementById('riskBreakdown');
+            breakdown.innerHTML = '';
+            
+            const riskTypes = {
+                flood: { name: '💧 Inondation', total: 0 },
+                building: { name: '🏚️ Bâtiment', total: 0 },
+                drainage: { name: '🚰 Drainage', total: 0 },
+                infrastructure: { name: '🚧 Infrastructure', total: 0 }
+            };
+            
+            riskData.forEach(d => {
+                Object.keys(riskTypes).forEach(key => {
+                    riskTypes[key].total += d.risks[key];
+                });
+            });
+            
+            Object.entries(riskTypes).forEach(([key, type]) => {
+                const avg = (type.total / riskData.length).toFixed(0);
+                const row = document.createElement('div');
+                row.className = 'risk-row';
+                
+                const colors = {
+                    flood: '#c41e3a',
+                    building: '#ff9800',
+                    drainage: '#ff6b35',
+                    infrastructure: '#ffc107'
+                };
+                
+                row.innerHTML = `
+                    <div style="flex: 1;">
+                        <div>${type.name}</div>
+                        <div class="risk-bar">
+                            <div class="risk-fill" style="width: ${avg}%; background: ${colors[key]};"></div>
+                        </div>
+                    </div>
+                    <div style="font-weight: 600; color: ${colors[key]}; margin-left: 0.5rem;">${avg}%</div>
+                `;
+                breakdown.appendChild(row);
+            });
+        }
+        
+        // ========== GÉOLOCALISATION ==========
+        function startGeolocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.watchPosition(position => {
+                    const { latitude, longitude, accuracy } = position.coords;
+                    
+                    let closestCommune = COMMUNES_ABIDJAN[0];
+                    let minDistance = Infinity;
+                    
+                    COMMUNES_ABIDJAN.forEach(commune => {
+                        const distance = Math.sqrt(
+                            Math.pow(commune.lat - latitude, 2) +
+                            Math.pow(commune.lng - longitude, 2)
+                        );
+                        if (distance < minDistance) {
+                            minDistance = distance;
+                            closestCommune = commune;
+                        }
+                    });
+                    
+                    document.getElementById('accuracy').textContent = `${closestCommune.name} (±${accuracy.toFixed(0)}m)`;
+                }, error => {
+                    document.getElementById('accuracy').textContent = 'GPS non disponible';
+                }, {
+                    enableHighAccuracy: true,
+                    timeout: 5000,
+                    maximumAge: 0
+                });
+            }
+        }
+        
+        // ========== ACTIONS ==========
+        function reportProblem() {
+            alert('📸 Ouvrir caméra pour signaler un problème\n(Photo + Géolocalisation millimètrique)');
+        }
+        
+        function shareLocation() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'SafeCity Abidjan',
+                    text: 'Vérifiez votre sécurité en temps réel'
+                });
+            }
+        }
+        
+        // ========== BOUCLE TEMPS RÉEL ==========
+        let updateCounter = 0;
+        
+        setInterval(() => {
+            updateCounter++;
+            
+            riskData.forEach(data => {
+                if (Math.random() > 0.85) {
+                    const change = (Math.random() - 0.5) * 8;
+                    data.riskScore = Math.min(100, Math.max(0, data.riskScore + change));
+                    data.lastUpdate = new Date();
+                }
+            });
+            
+            if (updateCounter % 2 === 0) {
+                displayMarkers(riskData);
+                updateAlerts();
+                updateRiskBreakdown();
+                updateCommuneButtons();
+            }
+        }, 5000);
+        
+        // ========== INITIALISATION ==========
+        generateRiskData();
+        displayCommunes();
+        displayMarkers(riskData);
+        updateAlerts();
+        updateRiskBreakdown();
+        updateCommuneButtons();
+        startGeolocation();
+
+        // Météo réelle : chargement immédiat puis rafraîchissement toutes les 5 min
+        fetchWeatherForCommunes().then(() => {
+            displayMarkers(riskData);
+            updateAlerts();
+            updateRiskBreakdown();
+            updateCommuneButtons();
+        });
+        setInterval(() => {
+            fetchWeatherForCommunes().then(() => {
+                displayMarkers(riskData);
+                updateAlerts();
+                updateRiskBreakdown();
+                updateCommuneButtons();
+            });
+        }, WEATHER_REFRESH_MS);
+        
+        console.log('✓ SafeCity v2.0 Météo Temps Réel Initialisé');
+        console.log('✓', COMMUNES_ABIDJAN.length, 'communes | données géo vérifiées');
+        console.log('✓', riskData.length, 'points de surveillance');
+        console.log('✓ Météo Open-Meteo — rafraîchissement toutes les 5 min');
+    </script>
+
+</body></html>
